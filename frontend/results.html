@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Match Results - CV-JD Skills Matcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-indigo-600">🎯 Match Results</h1>
+            </div>
+            <a href="/" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+                ← New Match
+            </a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div id="results" class="max-w-6xl mx-auto">
+            <!-- Loading State -->
+            <div id="loading" class="text-center py-12">
+                <svg class="animate-spin h-12 w-12 mx-auto text-indigo-600" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="mt-4 text-gray-600">Loading results...</p>
+            </div>
+
+            <!-- Results Container -->
+            <div id="resultsContainer" class="hidden space-y-6">
+                <!-- Match Score Card -->
+                <div class="bg-white rounded-lg shadow-lg p-8 text-center">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Overall Match Score</h2>
+                    <div class="relative inline-block">
+                        <svg class="transform -rotate-90 w-32 h-32">
+                            <circle cx="64" cy="64" r="56" stroke="#E5E7EB" stroke-width="12" fill="none" />
+                            <circle id="scoreCircle" cx="64" cy="64" r="56" stroke="#4F46E5" stroke-width="12" fill="none"
+                                    stroke-dasharray="351.86" stroke-dashoffset="351.86" stroke-linecap="round" />
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span id="scoreText" class="text-4xl font-bold text-indigo-600">0%</span>
+                        </div>
+                    </div>
+                    <p id="scoreMessage" class="mt-4 text-gray-600"></p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Matched Skills</p>
+                                <p id="matchedCount" class="text-3xl font-bold text-green-600">0</p>
+                            </div>
+                            <div class="text-4xl">✅</div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Missing Skills</p>
+                                <p id="missingCount" class="text-3xl font-bold text-red-600">0</p>
+                            </div>
+                            <div class="text-4xl">❌</div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Extra Skills</p>
+                                <p id="extraCount" class="text-3xl font-bold text-blue-600">0</p>
+                            </div>
+                            <div class="text-4xl">➕</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skills Breakdown -->
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- Matched Skills -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                            <span class="text-green-600 mr-2">✅</span> Matched Skills
+                        </h3>
+                        <div id="matchedSkills" class="space-y-2"></div>
+                    </div>
+
+                    <!-- Missing Skills -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                            <span class="text-red-600 mr-2">❌</span> Missing Skills
+                        </h3>
+                        <div id="missingSkills" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- Recommendations -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <span class="mr-2">💡</span> Recommendations
+                    </h3>
+                    <ul id="recommendations" class="space-y-2"></ul>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex justify-center space-x-4">
+                    <button onclick="exportJSON()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg">
+                        📥 Export JSON
+                    </button>
+                    <a href="/" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg inline-block">
+                        🔄 New Match
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Load and display results
+        document.addEventListener('DOMContentLoaded', () => {
+            const resultData = sessionStorage.getItem('matchResult');
+
+            if (!resultData) {
+                document.getElementById('loading').innerHTML = `
+                    <div class="text-center py-12">
+                        <p class="text-gray-600 mb-4">No results found</p>
+                        <a href="/" class="text-indigo-600 hover:text-indigo-800">Go back to upload</a>
+                    </div>
+                `;
+                return;
+            }
+
+            const result = JSON.parse(resultData);
+            displayResults(result);
+        });
+
+        function displayResults(data) {
+            // Hide loading
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('resultsContainer').classList.remove('hidden');
+
+            // Display score
+            const score = Math.round(data.match_score);
+            document.getElementById('scoreText').textContent = score + '%';
+
+            // Animate circle
+            const circle = document.getElementById('scoreCircle');
+            const circumference = 351.86;
+            const offset = circumference - (score / 100) * circumference;
+            setTimeout(() => {
+                circle.style.transition = 'stroke-dashoffset 1s ease-in-out';
+                circle.style.strokeDashoffset = offset;
+            }, 100);
+
+            // Score message
+            let message = '';
+            if (score >= 80) message = '🎉 Excellent match! You\'re a great fit for this role.';
+            else if (score >= 60) message = '✓ Good match! Consider highlighting relevant skills.';
+            else message = '⚠ Low match. You may need additional skills for this role.';
+            document.getElementById('scoreMessage').textContent = message;
+
+            // Display counts
+            document.getElementById('matchedCount').textContent = data.matched_skills.length;
+            document.getElementById('missingCount').textContent = data.missing_skills.length;
+            document.getElementById('extraCount').textContent = data.extra_skills.length;
+
+            // Display skills
+            displaySkills('matchedSkills', data.matched_skills, 'green');
+            displaySkills('missingSkills', data.missing_skills, 'red');
+
+            // Display recommendations
+            const recList = document.getElementById('recommendations');
+            data.recommendations.forEach(rec => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start';
+                li.innerHTML = `
+                    <span class="mr-2">•</span>
+                    <span>${rec}</span>
+                `;
+                recList.appendChild(li);
+            });
+
+            // Store for export
+            window.matchResult = data;
+        }
+
+        function displaySkills(containerId, skills, color) {
+            const container = document.getElementById(containerId);
+
+            if (skills.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 italic">None</p>';
+                return;
+            }
+
+            skills.forEach(skill => {
+                const div = document.createElement('div');
+                div.className = `inline-block bg-${color}-100 text-${color}-800 px-3 py-1 rounded-full text-sm mr-2 mb-2`;
+                div.textContent = skill.text;
+                container.appendChild(div);
+            });
+        }
+
+        function exportJSON() {
+            const data = window.matchResult;
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'cv_jd_match_result.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
+

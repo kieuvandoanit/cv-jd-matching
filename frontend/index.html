@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV-JD Skills Matcher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-4">
+            <h1 class="text-3xl font-bold text-indigo-600">🎯 CV-JD Skills Matcher</h1>
+            <p class="text-gray-600 mt-1">Match your CV with Job Descriptions using AI</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Upload Form -->
+        <div class="bg-white rounded-lg shadow-lg p-8 max-w-4xl mx-auto">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Upload Documents</h2>
+
+            <form id="uploadForm" class="space-y-6">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <!-- CV Upload -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">
+                            Upload CV (PDF)
+                        </label>
+                        <div class="relative border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-indigo-500 transition-colors cursor-pointer"
+                             id="cvDropZone">
+                            <input type="file"
+                                   id="cvFile"
+                                   name="cv_file"
+                                   accept=".pdf"
+                                   class="hidden"
+                                   required>
+                            <div class="text-center">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                </svg>
+                                <p class="mt-2 text-sm text-gray-600">
+                                    <span class="font-semibold text-indigo-600 hover:text-indigo-500">Click to upload</span>
+                                    or drag and drop
+                                </p>
+                                <p class="text-xs text-gray-500 mt-1">PDF up to 10MB</p>
+                            </div>
+                        </div>
+                        <div id="cvFileName" class="text-sm text-gray-600 hidden">
+                            <span class="font-semibold">Selected:</span> <span id="cvFileNameText"></span>
+                        </div>
+                    </div>
+
+                    <!-- JD Upload -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-gray-700">
+                            Upload Job Description (PDF)
+                        </label>
+                        <div class="relative border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-indigo-500 transition-colors cursor-pointer"
+                             id="jdDropZone">
+                            <input type="file"
+                                   id="jdFile"
+                                   name="jd_file"
+                                   accept=".pdf"
+                                   class="hidden"
+                                   required>
+                            <div class="text-center">
+                                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                                </svg>
+                                <p class="mt-2 text-sm text-gray-600">
+                                    <span class="font-semibold text-indigo-600 hover:text-indigo-500">Click to upload</span>
+                                    or drag and drop
+                                </p>
+                                <p class="text-xs text-gray-500 mt-1">PDF up to 10MB</p>
+                            </div>
+                        </div>
+                        <div id="jdFileName" class="text-sm text-gray-600 hidden">
+                            <span class="font-semibold">Selected:</span> <span id="jdFileNameText"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex justify-center mt-8">
+                    <button type="submit"
+                            id="matchButton"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transform transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+                        <span id="buttonText">🚀 Match CV & JD</span>
+                        <span id="buttonLoader" class="hidden">
+                            <svg class="animate-spin h-5 w-5 inline-block mr-2" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Processing...
+                        </span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Progress -->
+            <div id="progressBar" class="hidden mt-6">
+                <div class="bg-gray-200 rounded-full h-2">
+                    <div id="progressBarFill" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="progressText" class="text-sm text-gray-600 mt-2 text-center"></p>
+            </div>
+
+            <!-- Error Display -->
+            <div id="errorMessage" class="hidden mt-6 bg-red-50 border border-red-200 rounded-lg p-4">
+                <div class="flex items-center">
+                    <svg class="h-5 w-5 text-red-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                    <span id="errorText" class="text-red-800"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto mt-12">
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <div class="text-4xl mb-3">🤖</div>
+                <h3 class="font-bold text-gray-800 mb-2">AI-Powered</h3>
+                <p class="text-sm text-gray-600">Uses BERT-BiLSTM-CRF for accurate skill extraction</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <div class="text-4xl mb-3">⚡</div>
+                <h3 class="font-bold text-gray-800 mb-2">Fast Matching</h3>
+                <p class="text-sm text-gray-600">Get instant matching results with detailed analysis</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <div class="text-4xl mb-3">📊</div>
+                <h3 class="font-bold text-gray-800 mb-2">Detailed Insights</h3>
+                <p class="text-sm text-gray-600">View matched, missing, and extra skills</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white shadow-md mt-12">
+        <div class="container mx-auto px-4 py-4 text-center text-gray-600 text-sm">
+            <p>CV-JD Skills Matcher &copy; 2024 |
+                <a href="/api/docs" class="text-indigo-600 hover:text-indigo-800">API Docs</a>
+            </p>
+        </div>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
+
